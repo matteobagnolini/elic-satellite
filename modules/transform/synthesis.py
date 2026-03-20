@@ -22,7 +22,7 @@ class SynthesisTransformEX(nn.Module):
             ResidualBottleneck(N, act=act),
             ResidualBottleneck(N, act=act),
             ResidualBottleneck(N, act=act),
-            deconv(N, 3)
+            deconv(N, 4)                        # Modify here if more bands needed
         )
 
     def forward(self, x):

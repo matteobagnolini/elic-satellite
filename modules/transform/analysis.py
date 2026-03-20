@@ -10,7 +10,7 @@ class AnalysisTransformEX(nn.Module):
     def __init__(self, N, M, act=nn.ReLU):
         super().__init__()
         self.analysis_transform = nn.Sequential(
-            conv(3, N),
+            conv(4, N),                             # Modify here if more bands needed
             ResidualBottleneck(N, act=act),
             ResidualBottleneck(N, act=act),
             ResidualBottleneck(N, act=act),
