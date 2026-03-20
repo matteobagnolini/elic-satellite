@@ -4,7 +4,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from compressai.models import CompressionModel
 from compressai.entropy_models import GaussianConditional
-from compressai.ops import ste_round
+from compressai.ops import quantize_ste
 from compressai.ans import BufferedRansEncoder, RansDecoder
 from utils.func import update_registered_buffers, get_scale_table
 from utils.ckbd import *
@@ -59,7 +59,7 @@ class ELIC(CompressionModel):
         z_hat, z_likelihoods = self.entropy_bottleneck(z)
         if self.quant == 'ste':
             z_offset = self.entropy_bottleneck._get_medians()
-            z_hat = ste_round(z - z_offset) + z_offset
+            z_hat = quantize_ste(z - z_offset) + z_offset
         # Hyper-parameters
         hyper_params = self.h_s(z_hat)
         y_slices = [y[:, sum(self.slice_ch[:i]):sum(self.slice_ch[:(i + 1)]), ...] for i in range(len(self.slice_ch))]
@@ -76,7 +76,7 @@ class ELIC(CompressionModel):
                 means_anchor = ckbd_anchor(means_anchor)
                 # round anchor
                 if self.quant == 'ste':
-                    slice_anchor = ste_round(slice_anchor - means_anchor) + means_anchor
+                    slice_anchor = quantize_ste(slice_anchor - means_anchor) + means_anchor
                 else:
                     slice_anchor = self.gaussian_conditional.quantize(
                         slice_anchor, "noise" if self.training else "dequantize"
@@ -96,7 +96,7 @@ class ELIC(CompressionModel):
                 _, y_slice_likelihoods = self.gaussian_conditional(y_slice, scales_slice, means_slice)
                 # round slice_nonanchor
                 if self.quant == 'ste':
-                    slice_nonanchor = ste_round(slice_nonanchor - means_nonanchor) + means_nonanchor
+                    slice_nonanchor = quantize_ste(slice_nonanchor - means_nonanchor) + means_nonanchor
                 else:
                     slice_nonanchor = self.gaussian_conditional.quantize(
                         slice_nonanchor, "noise" if self.training else "dequantize"
@@ -116,7 +116,7 @@ class ELIC(CompressionModel):
                 means_anchor = ckbd_anchor(means_anchor)
                 # round anchor
                 if self.quant == 'ste':
-                    slice_anchor = ste_round(slice_anchor - means_anchor) + means_anchor
+                    slice_anchor = quantize_ste(slice_anchor - means_anchor) + means_anchor
                 else:
                     slice_anchor = self.gaussian_conditional.quantize(
                         slice_anchor, "noise" if self.training else "dequantize"
@@ -135,7 +135,7 @@ class ELIC(CompressionModel):
                 _, y_slice_likelihoods = self.gaussian_conditional(y_slice, scales_slice, means_slice)
                 # round slice_nonanchor
                 if self.quant == 'ste':
-                    slice_nonanchor = ste_round(slice_nonanchor - means_nonanchor) + means_nonanchor
+                    slice_nonanchor = quantize_ste(slice_nonanchor - means_nonanchor) + means_nonanchor
                 else:
                     slice_nonanchor = self.gaussian_conditional.quantize(
                         slice_nonanchor, "noise" if self.training else "dequantize"
