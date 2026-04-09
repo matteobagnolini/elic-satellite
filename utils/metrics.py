@@ -6,8 +6,8 @@ from pytorch_msssim import ms_ssim
 
 
 def compute_metrics(
-    a: Union[np.array, Image.Image],
-    b: Union[np.array, Image.Image],
+    a: Union[torch.Tensor, np.ndarray, Image.Image],
+    b: Union[torch.Tensor, np.ndarray, Image.Image],
     max_val: float = 255.0,
 ) -> Tuple[float, float]:
     """Returns PSNR and MS-SSIM between images `a` and `b`. """
@@ -15,13 +15,14 @@ def compute_metrics(
         a = np.asarray(a)
     if isinstance(b, Image.Image):
         b = np.asarray(b)
-
-    a = torch.from_numpy(a.copy()).float().unsqueeze(0)
-    if a.size(3) == 3:
-        a = a.permute(0, 3, 1, 2)
-    b = torch.from_numpy(b.copy()).float().unsqueeze(0)
-    if b.size(3) == 3:
-        b = b.permute(0, 3, 1, 2)
+    if isinstance(a, np.ndarray):
+        a = torch.from_numpy(a.copy()).float().unsqueeze(0)
+        if a.size(3) in [3, 4]:
+            a = a.permute(0, 3, 1, 2)
+    if isinstance(b, np.ndarray):
+        b = torch.from_numpy(b.copy()).float().unsqueeze(0)
+        if b.size(3) in [3, 4]:
+            b = b.permute(0, 3, 1, 2)
 
     mse = torch.mean((a - b) ** 2).item()
     p = 20 * np.log10(max_val) - 10 * np.log10(mse)

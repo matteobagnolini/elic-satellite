@@ -10,8 +10,9 @@ def train_one_epoch(
     device = next(model.parameters()).device
 
     for i, d in enumerate(train_dataloader):
+        d = d.squeeze(1)                # Remove dimension 1 (empty)
         d = d.to(device)
-
+        
         optimizer.zero_grad()
         aux_optimizer.zero_grad()
 
@@ -36,7 +37,7 @@ def train_one_epoch(
             if out_criterion["ms_ssim_loss"] is not None:
                 tb_logger.add_scalar('{}'.format('[train]: ms_ssim_loss'), out_criterion["ms_ssim_loss"].item(), current_step)
 
-        if i % 100 == 0:
+        if i % 10 == 0:
             if out_criterion["ms_ssim_loss"] is None:
                 logger_train.info(
                     f"Train epoch {epoch}: ["

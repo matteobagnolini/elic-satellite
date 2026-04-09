@@ -21,6 +21,7 @@ def test_one_epoch(epoch, test_dataloader, model, criterion, save_dir, logger_va
 
     with torch.no_grad():
         for i, d in enumerate(test_dataloader):
+            d = d.squeeze(1)
             d = d.to(device)
             out_net = model(d)
             out_criterion = criterion(out_net, d)
@@ -33,16 +34,18 @@ def test_one_epoch(epoch, test_dataloader, model, criterion, save_dir, logger_va
             if out_criterion["ms_ssim_loss"] is not None:
                 ms_ssim_loss.update(out_criterion["ms_ssim_loss"])
 
-            rec = torch2img(out_net['x_hat'])
-            img = torch2img(d)
+            # DELETED BECAUSE WE CANNOT CONVERT 4 BANDS INTO PIL.IMAGE
+            rec = out_net['x_hat'].clamp(0, 1) * 255.
+            img = d.clamp(0, 1) * 255.
             p, m = compute_metrics(rec, img)
             psnr.update(p)
             ms_ssim.update(m)
 
-            if not os.path.exists(save_dir):
-                os.makedirs(save_dir)
-            rec.save(os.path.join(save_dir, '%03d_rec.png' % i))
-            img.save(os.path.join(save_dir, '%03d_gt.png' % i))
+            # SAVING DISABLED FOR TEST_ONE_EPOCH
+            # if not os.path.exists(save_dir):
+            #     os.makedirs(save_dir)
+            # rec.save(os.path.join(save_dir, '%03d_rec.png' % i))
+            # img.save(os.path.join(save_dir, '%03d_gt.png' % i))
 
     tb_logger.add_scalar('{}'.format('[val]: loss'), loss.avg, epoch + 1)
     tb_logger.add_scalar('{}'.format('[val]: bpp_loss'), bpp_loss.avg, epoch + 1)
