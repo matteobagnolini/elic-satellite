@@ -78,12 +78,6 @@ def train_options():
         help="Size of the patches to be cropped (default: %(default)s)",
     )
     parser.add_argument(
-        "--gpu_id",
-        type=int,
-        default=0,
-        help="GPU ID"
-    )
-    parser.add_argument(
         "--cuda",
         default=True,
         help="Use cuda"
