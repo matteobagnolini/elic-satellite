@@ -1,7 +1,7 @@
+import rasterio
 import os
 import random
 import logging
-from PIL import ImageFile, Image
 import math
 import torch
 import torch.nn as nn
@@ -16,12 +16,15 @@ from utils.utils import save_checkpoint
 from utils.optimizers import configure_optimizers
 from utils.training import train_one_epoch
 from utils.testing import test_one_epoch
+from utils.datasets import SatelliteDataset
 from loss.rd_loss import RateDistortionLoss
 from config.args import train_options
 from config.config import model_config
 from models import ELIC
 import random
-
+import multiprocessing
+from PIL import ImageFile, Image
+from utils.satelliteTransforms import SatelliteToTensor
 
 def main():
     torch.backends.cudnn.benchmark = True
@@ -55,14 +58,34 @@ def main():
         os.makedirs(os.path.join('./experiments', args.experiment, 'checkpoints'))
 
     train_transforms = transforms.Compose(
-        [transforms.RandomCrop(args.patch_size), transforms.ToTensor()]
+        [SatelliteToTensor(), transforms.Resize((256, 256))] #, transforms.RandomCrop(args.patch_size)]
     )
     test_transforms = transforms.Compose(
-        [transforms.ToTensor()]
+        [SatelliteToTensor(), transforms.Resize((256, 256))]
     )
 
-    train_dataset = ImageFolder(args.dataset, split="train512x512", transform=train_transforms)
-    test_dataset = ImageFolder(args.dataset, split="kodak", transform=test_transforms)
+    manager = multiprocessing.Manager()
+
+    bands_to_read = [4, 3, 2, 8]        # RGB + NIR (Sentinel-2)
+
+    train_dataset = SatelliteDataset(
+        root=os.path.join(args.dataset, "*", "L1C", ""),
+        file_postfix="-L1C_data.tiff",
+        transform=train_transforms,
+        number_of_revisits=1, # Set to 1 if you are compressing single images
+        bands_to_read=bands_to_read,
+        multiprocessing_manager=manager
+    )
+    test_dataset = SatelliteDataset(
+        root=os.path.join(args.dataset, "*", "L1C", ""), # Point to your validation/test split
+        file_postfix="-L1C_data.tiff",
+        transform=test_transforms,
+        number_of_revisits=1,
+        bands_to_read=bands_to_read,
+        multiprocessing_manager=manager
+    )
+
+
 
     train_dataloader = DataLoader(
         train_dataset,
