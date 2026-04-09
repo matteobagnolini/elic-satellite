@@ -1,6 +1,6 @@
 import rasterio
-import os
 import random
+import os
 import logging
 import math
 import torch
@@ -34,7 +34,6 @@ def main():
     args = train_options()
     config = model_config()
 
-    os.environ['CUDA_VISIBLE_DEVICES'] = str(args.gpu_id)
     device = "cuda" if args.cuda and torch.cuda.is_available() else "cpu"
 
     if args.seed is not None:
@@ -68,7 +67,7 @@ def main():
 
     bands_to_read = [4, 3, 2, 8]        # RGB + NIR (Sentinel-2)
 
-    train_dataset = SatelliteDataset(
+    dataset = SatelliteDataset(
         root=os.path.join(args.dataset, "*", "L1C", ""),
         file_postfix="-L1C_data.tiff",
         transform=train_transforms,
@@ -76,16 +75,8 @@ def main():
         bands_to_read=bands_to_read,
         multiprocessing_manager=manager
     )
-    test_dataset = SatelliteDataset(
-        root=os.path.join(args.dataset, "*", "L1C", ""), # Point to your validation/test split
-        file_postfix="-L1C_data.tiff",
-        transform=test_transforms,
-        number_of_revisits=1,
-        bands_to_read=bands_to_read,
-        multiprocessing_manager=manager
-    )
 
-
+    train_dataset, test_dataset = torch.utils.data.random_split(dataset, [0.8, 0.2])
 
     train_dataloader = DataLoader(
         train_dataset,
