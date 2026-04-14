@@ -161,7 +161,7 @@ def main():
         best_loss = min(loss, best_loss)
 
         net.update(force=True)
-        if args.save:
+        if args.save and is_best:
             save_checkpoint(
                 {
                     "epoch": epoch + 1,
