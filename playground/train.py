@@ -65,11 +65,18 @@ def main():
 
     manager = multiprocessing.Manager()
 
-    bands_to_read = [4, 3, 2, 8]        # RGB + NIR (Sentinel-2)
+    if args.worldstrat == "lr":
+        bands_to_read = [4, 3, 2, 8]        # RGB + NIR (Sentinel-2)
+        root = os.path.join(args.dataset, "*", "L1C", "")
+        file_postfix = "-L1C_data.tiff"
+    elif args.worldstrat == "hr":
+        bands_to_read = [1, 2, 3, 0]
+        root = os.path.join(args.dataset, "*", "")
+        file_postfix = "_rgbn.tiff"
 
     dataset = SatelliteDataset(
-        root=os.path.join(args.dataset, "*", "L1C", ""),
-        file_postfix="-L1C_data.tiff",
+        root=root,
+        file_postfix=file_postfix,
         transform=train_transforms,
         number_of_revisits=1, # Set to 1 if you are compressing single images
         bands_to_read=bands_to_read,

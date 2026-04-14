@@ -106,6 +106,13 @@ def train_options():
         type=str,
         help="pretrained model path"
     )
+    parser.add_argument(
+        "-w",
+        "--worldstrat",
+        default='lr',
+        type=str,
+        help="worldstrat dataset (hr or lr)"
+    )
     args = parser.parse_args()
     return args
 
