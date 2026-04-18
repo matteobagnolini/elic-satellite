@@ -6,3 +6,4 @@
 *.log
 *.0
 *.out
+playground/experiments/*
