@@ -57,6 +57,7 @@ def main():
         transform=test_transforms,
         number_of_revisits=1,
         bands_to_read=bands_to_read,
+        use_cache=False,
         multiprocessing_manager=manager
     )    
     
