@@ -127,18 +127,13 @@ def test_model(test_dataloader, net, logger_test, save_dir, epoch):
 
     with torch.no_grad():
         for i, img in enumerate(test_dataloader):
+            img = img.squeeze(0)            # Remove first empty dimension: SatelliteDataset adds a number_of_revisits dimension
             img = img.to(device)
             B, C, H, W = img.shape
-            pad_h = 0
-            pad_w = 0
-            if H % 64 != 0:
-                pad_h = 64 * (H // 64 + 1) - H
-            if W % 64 != 0:
-                pad_w = 64 * (W // 64 + 1) - W
 
-            img_pad = F.pad(img, (0, pad_w, 0, pad_h), mode='constant', value=0)
             # net.update_resolutions(img_pad.size(2) // 16, img_pad.size(3) // 16)
-            bpp, enc_time = compress_one_image(model=net, x=img_pad, stream_path=save_dir, H=H, W=W, img_name=str(i))
+
+            bpp, enc_time = compress_one_image(model=net, x=img, stream_path=save_dir, H=H, W=W, img_name=str(i))
             x_hat, dec_time = decompress_one_image(model=net, stream_path=save_dir, img_name=str(i))
             rec = torch2img(x_hat)
             img = torch2img(img)

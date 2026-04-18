@@ -1,3 +1,5 @@
+import rasterio
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -6,13 +8,16 @@ import logging
 
 from config.args import test_options
 from config.config import model_config
-from compressai.datasets import ImageFolder
 from torchvision import transforms
 from torch.utils.data import DataLoader
 from PIL import ImageFile, Image
 from models import ELIC
 from utils.testing import test_model
 from utils.logger import setup_logger
+from utils.datasets import SatelliteDataset
+from utils.satelliteTransforms import SatelliteToTensor
+import multiprocessing
+
 
 import faulthandler
 faulthandler.enable()
@@ -25,7 +30,6 @@ def main():
     args = test_options()
     config = model_config()
 
-    os.environ['CUDA_VISIBLE_DEVICES'] = "0"
     device = "cuda" if args.cuda and torch.cuda.is_available() else "cpu"
 
     if not os.path.exists(os.path.join('./experiments', args.experiment)):
@@ -34,9 +38,30 @@ def main():
                         screen=True, tofile=True)
     logger_test = logging.getLogger('test')
 
-    test_transforms = transforms.Compose([transforms.ToTensor()])
-    test_dataset = ImageFolder(args.dataset, split="kodak", transform=test_transforms)
+    test_transforms = transforms.Compose([SatelliteToTensor(), transforms.Resize((256, 256))])
+
+    if args.worldstrat == "lr":
+        bands_to_read = [4, 3, 2, 8]        # RGB + NIR (Sentinel-2)
+        root = os.path.join(args.dataset, "*", "L1C", "")
+        file_postfix = "-L1C_data.tiff"
+    elif args.worldstrat == "hr":
+        bands_to_read = [1, 2, 3, 0]
+        root = os.path.join(args.dataset, "*", "")
+        file_postfix = "_rgbn.tiff"
+    
+    manager = multiprocessing.Manager()
+
+    test_dataset = SatelliteDataset(
+        root=root,
+        file_postfix=file_postfix,
+        transform=test_transforms,
+        number_of_revisits=1,
+        bands_to_read=bands_to_read,
+        multiprocessing_manager=manager
+    )    
+    
     device = "cuda" if args.cuda and torch.cuda.is_available() else "cpu"
+    
     test_dataloader = DataLoader(
         test_dataset,
         batch_size=args.test_batch_size,

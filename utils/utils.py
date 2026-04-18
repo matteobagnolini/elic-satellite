@@ -80,7 +80,9 @@ def filesize(filepath: str) -> int:
 
 
 def torch2img(x: torch.Tensor) -> Image.Image:
-    return ToPILImage()(x.clamp_(0, 1).squeeze())
+    if x.shape[1] == 4:             # C == 4 -> RGBN
+        x = x[:, :3]
+    return ToPILImage()(x.clamp_(0, 1).squeeze())       # NOTE: it supposed x has shape B, C, H, W
 
 
 class AverageMeter:
@@ -100,7 +102,6 @@ class AverageMeter:
 
 
 def save_checkpoint(state, is_best, filename="checkpoint.pth.tar"):
-    torch.save(state, filename)
     if is_best:
         best_filename = filename.replace(filename.split('/')[-1], "checkpoint_best_loss.pth.tar")
-        shutil.copyfile(filename, best_filename)
+        torch.save(state, best_filename)
