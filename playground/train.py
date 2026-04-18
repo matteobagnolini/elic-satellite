@@ -16,15 +16,18 @@ from utils.utils import save_checkpoint
 from utils.optimizers import configure_optimizers
 from utils.training import train_one_epoch
 from utils.testing import test_one_epoch
-from utils.datasets import SatelliteDataset
+from utils.datasets import SatelliteDataset, make_transforms_JIF
 from loss.rd_loss import RateDistortionLoss
 from config.args import train_options
 from config.config import model_config
 from models import ELIC
 import random
-import multiprocessing
 from PIL import ImageFile, Image
 from utils.satelliteTransforms import SatelliteToTensor
+
+import multiprocessing
+torch.multiprocessing.set_sharing_strategy('file_system')
+
 
 def main():
     torch.backends.cudnn.benchmark = True
@@ -57,7 +60,7 @@ def main():
         os.makedirs(os.path.join('./experiments', args.experiment, 'checkpoints'))
 
     train_transforms = transforms.Compose(
-        [SatelliteToTensor(), transforms.Resize((256, 256))] #, transforms.RandomCrop(args.patch_size)]
+        [SatelliteToTensor(), transforms.Resize((256, 256))]
     )
     test_transforms = transforms.Compose(
         [SatelliteToTensor(), transforms.Resize((256, 256))]
@@ -70,14 +73,21 @@ def main():
         root = os.path.join(args.dataset, "*", "L1C", "")
         file_postfix = "-L1C_data.tiff"
     elif args.worldstrat == "hr":
-        bands_to_read = [1, 2, 3, 0]
+        bands_to_read = None                # RGB + NIR (SPOT 6/7)           
         root = os.path.join(args.dataset, "*", "")
         file_postfix = "_rgbn.tiff"
+
+    transform = make_transforms_JIF(
+        input_size=(160, 160),
+        output_size=(192, 192),
+        normalize_lr=False,             # TODO: change to True later (Note: must change also test inference)
+        lr_bands_to_use=(bands_to_read if args.worldstrat=="lr" else None),
+    )
 
     dataset = SatelliteDataset(
         root=root,
         file_postfix=file_postfix,
-        transform=train_transforms,
+        transform=transform[args.worldstrat],
         number_of_revisits=1, # Set to 1 if you are compressing single images
         bands_to_read=bands_to_read,
         multiprocessing_manager=manager

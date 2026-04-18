@@ -14,7 +14,7 @@ while [[ "$#" -gt 0 ]]; do
     case $1 in
         -e|--exp) EXP_NAME="$2"; shift ;;
         -g|--gpu-id) GPU_ID="$2"; shift ;;
-        -w|--worldstrat) WORLSTRAT_DATASET="$2"; shift;;
+        -w|--worldstrat) WORLDSTRAT_DATASET="$2"; shift;;
         -h|--help) 
             echo "Usage: bash train.sh [-e|--exp EXPERIMENT_NAME] [-g|--gpu_id GPU_ID] [-w|--worldstrat lr|hr]"
             exit 0 
