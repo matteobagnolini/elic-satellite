@@ -14,7 +14,7 @@ from PIL import ImageFile, Image
 from models import ELIC
 from utils.testing import test_model
 from utils.logger import setup_logger
-from utils.datasets import SatelliteDataset
+from utils.datasets import SatelliteDataset, make_transforms_JIF
 from utils.satelliteTransforms import SatelliteToTensor
 import multiprocessing
 
@@ -38,23 +38,28 @@ def main():
                         screen=True, tofile=True)
     logger_test = logging.getLogger('test')
 
-    test_transforms = transforms.Compose([SatelliteToTensor(), transforms.Resize((256, 256))])
-
     if args.worldstrat == "lr":
         bands_to_read = [4, 3, 2, 8]        # RGB + NIR (Sentinel-2)
         root = os.path.join(args.dataset, "*", "L1C", "")
         file_postfix = "-L1C_data.tiff"
     elif args.worldstrat == "hr":
-        bands_to_read = [1, 2, 3, 0]
+        bands_to_read = None                # RGB + NIR (SPOT 6/7)           
         root = os.path.join(args.dataset, "*", "")
         file_postfix = "_rgbn.tiff"
-    
+
+    test_transforms = make_transforms_JIF(
+        input_size=(160, 160),
+        output_size=(192, 192),
+        normalize_lr=False,             # TODO: change to True later (Note: must change also test inference)
+        lr_bands_to_use=(bands_to_read if args.worldstrat=="lr" else None),
+    )
+
     manager = multiprocessing.Manager()
 
     test_dataset = SatelliteDataset(
         root=root,
         file_postfix=file_postfix,
-        transform=test_transforms,
+        transform=test_transforms[args.worldstrat],
         number_of_revisits=1,
         bands_to_read=bands_to_read,
         use_cache=False,
