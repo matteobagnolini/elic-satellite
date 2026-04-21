@@ -1803,7 +1803,7 @@ def make_transforms_JIF(
         [
             Lambda(lambda lr_revisit: torch.as_tensor(lr_revisit)),
             normalize,
-            Resize(size=input_size, interpolation=interpolation, antialias=True),
+            Resize(size=output_size, interpolation=interpolation, antialias=True),
         ]
     )
 
