@@ -2,6 +2,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from utils.utils import AverageMeter
+
 
 def train_one_epoch(
     model, criterion, train_dataloader, optimizer, aux_optimizer, epoch, clip_max_norm, logger_train, tb_logger, current_step
@@ -9,9 +11,16 @@ def train_one_epoch(
     model.train()
     device = next(model.parameters()).device
 
+    loss_meter = AverageMeter()
+    bpp_meter = AverageMeter()
+    mse_meter = AverageMeter()
+    ms_ssim_meter = AverageMeter()
+    aux_meter = AverageMeter()
+
     for i, d in enumerate(train_dataloader):
         d = d.squeeze(1)                # Remove dimension 1 (empty)
         d = d.to(device)
+        batch_size = d.size(0)
         
         optimizer.zero_grad()
         aux_optimizer.zero_grad()
@@ -28,14 +37,17 @@ def train_one_epoch(
         aux_loss.backward()
         aux_optimizer.step()
 
+        
+        loss_meter.update(out_criterion["loss"].item(), batch_size)
+        bpp_meter.update(out_criterion["bpp_loss"].item(), batch_size)
+        aux_meter.update(aux_loss.item(), batch_size)
+        
+        if out_criterion.get("mse_loss") is not None:
+            mse_meter.update(out_criterion["mse_loss"].item(), batch_size)
+        if out_criterion.get("ms_ssim_loss") is not None:
+            ms_ssim_meter.update(out_criterion["ms_ssim_loss"].item(), batch_size)
+
         current_step += 1
-        if current_step % 100 == 0:
-            tb_logger.add_scalar('{}'.format('[train]: loss'), out_criterion["loss"].item(), current_step)
-            tb_logger.add_scalar('{}'.format('[train]: bpp_loss'), out_criterion["bpp_loss"].item(), current_step)
-            if out_criterion["mse_loss"] is not None:
-                tb_logger.add_scalar('{}'.format('[train]: mse_loss'), out_criterion["mse_loss"].item(), current_step)
-            if out_criterion["ms_ssim_loss"] is not None:
-                tb_logger.add_scalar('{}'.format('[train]: ms_ssim_loss'), out_criterion["ms_ssim_loss"].item(), current_step)
 
         if i % 10 == 0:
             if out_criterion["ms_ssim_loss"] is None:
@@ -58,6 +70,14 @@ def train_one_epoch(
                     f'Bpp loss: {out_criterion["bpp_loss"].item():.2f} | '
                     f"Aux loss: {aux_loss.item():.2f}"
                 )
+
+    tb_logger.add_scalar('{}'.format('[train]: loss'), loss_meter.avg, epoch + 1)
+    tb_logger.add_scalar('{}'.format('[train]: bpp_loss'), bpp_meter.avg, epoch + 1)
+    tb_logger.add_scalar('{}'.format('[train]: aux_loss'), aux_meter.avg, epoch + 1)
+    if out_criterion["mse_loss"] is not None:
+        tb_logger.add_scalar('{}'.format('[train]: mse_loss'), mse_meter.avg, epoch + 1)
+    if out_criterion["ms_ssim_loss"] is not None:
+        tb_logger.add_scalar('{}'.format('[train]: ms_ssim_loss'), ms_ssim_meter.avg, epoch + 1)
 
     return current_step
 
