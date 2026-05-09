@@ -44,7 +44,7 @@ def train_options():
         "--lambda",
         dest="lmbda",
         type=float,
-        default=0.0483,
+        default=4e-4,
         help="Bit-rate distortion parameter (default: %(default)s)",
     )
     parser.add_argument(
