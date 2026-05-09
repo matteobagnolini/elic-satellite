@@ -8,6 +8,8 @@ WORLDSTRAT_DATASET=lr
 LR_DATASET_DIR=/media/SSD2/bagnolini/worldstrat/lr_dataset_l1c
 HR_DATASET_DIR=/media/SSD2/bagnolini/worldstrat/hr_dataset
 
+LAMBDA="4e-4"
+
 
 # 2. Parse command-line arguments
 while [[ "$#" -gt 0 ]]; do
@@ -15,8 +17,9 @@ while [[ "$#" -gt 0 ]]; do
         -e|--exp) EXP_NAME="$2"; shift ;;
         -g|--gpu-id) GPU_ID="$2"; shift ;;
         -w|--worldstrat) WORLDSTRAT_DATASET="$2"; shift;;
+        -l|--lambda) LAMBDA="$2"; shift;;
         -h|--help) 
-            echo "Usage: bash train.sh [-e|--exp EXPERIMENT_NAME] [-g|--gpu_id GPU_ID] [-w|--worldstrat lr|hr]"
+            echo "Usage: bash train.sh [-e|--exp EXPERIMENT_NAME] [-g|--gpu_id GPU_ID] [-w|--worldstrat lr|hr] [-l|--lambda LAMBDA]"
             exit 0 
             ;;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
@@ -33,7 +36,7 @@ else
     exit 1
 fi
 
-echo "Starting training... Experiment: $EXP_NAME | GPU: $GPU_ID | Dataset: $WORLDSTRAT_DATASET"
+echo "Starting training... Experiment: $EXP_NAME | GPU: $GPU_ID | Dataset: $WORLDSTRAT_DATASET | lambda: $LAMBDA"
 echo "Using dataset path: $DATASET_DIR"
 echo "Logs will be written to: ${EXP_NAME}.out"
 
@@ -46,9 +49,9 @@ CUDA_VISIBLE_DEVICES=$GPU_ID nohup python train.py \
     -exp "$EXP_NAME" \
     -d "${DATASET_DIR}" \
     --worldstrat "${WORLDSTRAT_DATASET}" \
-    --epochs 1000 \
+    --epochs 6000 \
     -lr 1e-4 \
-    --lambda 0.05 \
+    --lambda "$LAMBDA" \
     --patch-size 256 256 \
     --batch-size 56 \
     --test-batch-size 48 > "${EXP_NAME}.out" 2>&1 &
