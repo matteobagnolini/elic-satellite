@@ -114,8 +114,8 @@ def main():
     net = ELIC(config=config)
     net = net.to(device)
     optimizer, aux_optimizer = configure_optimizers(net, args)
-    # lr_scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, "min")
-    lr_scheduler = optim.lr_scheduler.MultiStepLR(optimizer, milestones=[80, 100], gamma=0.1)
+    # lr_scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, "min")
+    lr_scheduler = optim.lr_scheduler.MultiStepLR(optimizer, milestones=[90], gamma=0.5)
     criterion = RateDistortionLoss(lmbda=args.lmbda, metrics=args.metrics)
 
     if args.checkpoint != None:
@@ -123,11 +123,8 @@ def main():
         net.load_state_dict(checkpoint["state_dict"])
         optimizer.load_state_dict(checkpoint['optimizer'])
         aux_optimizer.load_state_dict(checkpoint['aux_optimizer'])
-        # lr_scheduler.load_state_dict(checkpoint['lr_scheduler'])
+        lr_scheduler.load_state_dict(checkpoint['lr_scheduler'])
         lr_scheduler = optim.lr_scheduler.MultiStepLR(optimizer, milestones=[450,550], gamma=0.1)
-        lr_scheduler._step_count = checkpoint['lr_scheduler']['_step_count']
-        lr_scheduler.last_epoch = checkpoint['lr_scheduler']['last_epoch']
-        # print(lr_scheduler.state_dict())
         start_epoch = checkpoint['epoch']
         best_loss = checkpoint['loss']
         current_step = start_epoch * math.ceil(len(train_dataloader) / args.batch_size)
@@ -136,7 +133,7 @@ def main():
         start_epoch = 0
         best_loss = 1e10
         current_step = 0
-
+        optimizer.param_groups[0]['lr'] = args.learning_rate
     # start_epoch = 0
     # best_loss = 1e10
     # current_step = 0
@@ -146,7 +143,7 @@ def main():
     logger_train.info(net)
     logger_train.info(optimizer)
     logger_train.info(aux_optimizer)
-    optimizer.param_groups[0]['lr'] = args.learning_rate
+    # optimizer.param_groups[0]['lr'] = args.learning_rate
     for epoch in range(start_epoch, args.epochs):
         logger_train.info(f"Learning rate: {optimizer.param_groups[0]['lr']}")
         current_step = train_one_epoch(
