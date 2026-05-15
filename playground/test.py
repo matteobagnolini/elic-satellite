@@ -85,7 +85,7 @@ def main():
     save_dir = os.path.join('./experiments', args.experiment, 'codestream', '%02d' % (epoch + 1))
     if not os.path.exists(save_dir):
         os.makedirs(save_dir)
-    test_model(net=net, test_dataloader=test_dataloader, logger_test=logger_test, save_dir=save_dir, epoch=epoch)
+    test_model(net=net, test_dataloader=test_dataloader, logger_test=logger_test, save_dir=save_dir, epoch=epoch, save_imgs=False, log_imgs=True)
 
 
 if __name__ == '__main__':

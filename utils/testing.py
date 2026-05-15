@@ -115,7 +115,7 @@ def decompress_one_image(model, stream_path, img_name):
 
 
 
-def test_model(test_dataloader, net, logger_test, save_dir, epoch):
+def test_model(test_dataloader, net, logger_test, save_dir, epoch, save_imgs=False, log_imgs=True):
     net.eval()
     device = next(net.parameters()).device
 
@@ -137,22 +137,24 @@ def test_model(test_dataloader, net, logger_test, save_dir, epoch):
             x_hat, dec_time = decompress_one_image(model=net, stream_path=save_dir, img_name=str(i))
             rec = torch2img(x_hat)
             img = torch2img(img)
-            img.save(os.path.join(save_dir, '%03d_gt.png' % i))
-            rec.save(os.path.join(save_dir, '%03d_rec.png' % i))
+            if save_imgs:
+                img.save(os.path.join(save_dir, '%03d_gt.png' % i))
+                rec.save(os.path.join(save_dir, '%03d_rec.png' % i))
             p, m = compute_metrics(rec, img)
             avg_psnr.update(p)
             avg_ms_ssim.update(m)
             avg_bpp.update(bpp)
             avg_deocde_time.update(dec_time)
             avg_encode_time.update(enc_time)
-            logger_test.info(
-                f"Image[{i}] | "
-                f"Bpp loss: {bpp:.4f} | "
-                f"PSNR: {p:.4f} | "
-                f"MS-SSIM: {m:.4f} | "
-                f"Encoding Latency: {enc_time:.4f} | "
-                f"Decoding latency: {dec_time:.4f}"
-            )
+            if log_imgs:
+                logger_test.info(
+                    f"Image[{i}] | "
+                    f"Bpp loss: {bpp:.4f} | "
+                    f"PSNR: {p:.4f} | "
+                    f"MS-SSIM: {m:.4f} | "
+                    f"Encoding Latency: {enc_time:.4f} | "
+                    f"Decoding latency: {dec_time:.4f}"
+                )
     logger_test.info(
         f"Epoch:[{epoch}] | "
         f"Avg Bpp: {avg_bpp.avg:.7f} | "
