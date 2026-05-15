@@ -53,5 +53,5 @@ CUDA_VISIBLE_DEVICES=$GPU_ID nohup python train.py \
     -lr 1e-4 \
     --lambda "$LAMBDA" \
     --patch-size 256 256 \
-    --batch-size 56 \
+    --batch-size 92 \
     --test-batch-size 48 > "${EXP_NAME}.out" 2>&1 &
