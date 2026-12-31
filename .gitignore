@@ -3,6 +3,8 @@
 *.tar
 *.txt
 *.png
+!assets/
+!assets/**/*.png
 *.log
 *.0
 *.out

@@ -23,6 +23,8 @@ Built on top of [CompressAI](https://github.com/InterDigitalInc/CompressAI) and 
 
 ```text
 elic-satellite/
+├── assets/
+│   └── curves/                 # Rate-Distortion (RD) evaluation plots
 ├── config/
 │   ├── args.py                 # CLI arguments for training and testing
 │   └── config.py               # ELIC architecture hyperparameters (N=192, M=320, slice_ch, etc.)
@@ -171,6 +173,37 @@ Default ELIC parameters are defined in `config/config.py`:
 | `quant` | `"ste"` | Quantization mode (`"ste"` or `"noise"`) |
 
 To change the number of spectral bands (currently `4`), update the input convolution in `modules/transform/analysis.py` (`conv(4, N)`) and the output deconvolution in `modules/transform/synthesis.py` (`deconv(N, 4)`).
+
+---
+
+## Experimental Results
+
+Models were trained across multiple Lagrangian multipliers ($\lambda \in [4 \times 10^{-4}, 483 \times 10^{-4}]$) on both WorldStrat sensors — **LR** (Sentinel-2 L1C, 4-band RGBN) and **HR** (SPOT 6/7, 4-band RGBN) — and evaluated on actual compressed bitstreams in terms of **Rate (bits per pixel, bpp)** vs. **Distortion (PSNR in dB)**.
+
+### 1. In-Domain vs. Cross-Sensor Generalization
+
+Comparison between models evaluated on their native sensor domain (`Model LR on LR Data`, `Model HR on HR Data`) and zero-shot cross-sensor evaluation (`Model LR on HR Data`, `Model HR on LR Data`):
+
+![In-Domain vs Cross-Sensor RD Curves](assets/curves/rd_cross_testing_curves.png)
+
+- **In-domain performance**: `Model LR on LR Data` reaches ~34.6–41.6 dB across ~0.02–0.30 bpp, while `Model HR on HR Data` achieves ~33.4–40.5 dB across ~0.02–0.42 bpp.
+- **Cross-sensor domain shift**: Evaluating the LR-trained model directly on HR imagery (`Model LR on HR Data`) incurs a ~2.5–3.0 dB PSNR drop due to higher spatial detail and different radiometric statistics in SPOT 6/7 scenes. Conversely, the HR-trained model transfers more gracefully to LR Sentinel-2 data (`Model HR on LR Data`), within ~0.8–1.5 dB of the native LR baseline.
+
+### 2. Cross-Sensor Fine-Tuning (Target Domain)
+
+Starting from a checkpoint pretrained on one sensor and fine-tuning on the other (`Finetune Model HR on LR Data` and `Finetune Model LR on HR Data`), evaluated on the **target** dataset:
+
+![Cross-Sensor Fine-Tuning RD Curves](assets/curves/rd_finetune_curves.png)
+
+- Fine-tuning completely closes the cross-sensor gap in both directions and slightly outperforms training from scratch on the target sensor (e.g., `Finetune Model HR on LR Data` reaches ~42.0 dB at ~0.32 bpp, and `Finetune Model LR on HR Data` improves slightly over `Model HR on HR Data` at mid-to-high bitrates).
+
+### 3. Source-Domain Retention After Fine-Tuning
+
+Evaluating the cross-sensor fine-tuned models back on their **original** training sensor (`Finetune Model HR on HR Data` after fine-tuning on LR; `Finetune Model LR on LR Data` after fine-tuning on HR):
+
+![Source-Domain Retention RD Curves](assets/curves/rd_finetune_same_dataset_curves.png)
+
+- Specializing to the new sensor causes expected performance degradation on the original domain (forgetting): ~2.0–2.5 dB drop on HR data after LR fine-tuning, and ~0.8–1.5 dB drop on LR data after HR fine-tuning — closely mirroring the cross-sensor gap observed in zero-shot testing.
 
 ---
 
